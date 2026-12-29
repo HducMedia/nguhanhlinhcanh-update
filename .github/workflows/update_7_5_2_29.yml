@@ -1,0 +1,388 @@
+name: Update V7.5.2.29
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update Auto Farm
+        run: |
+          node <<'JS'
+          const fs = require("fs");
+          const crypto = require("crypto");
+          const assert = require("assert");
+          const cp = require("child_process");
+
+          const old = "Ngu_Hanh_Linh_Canh_V7_5_2_28.js";
+          const next = "Ngu_Hanh_Linh_Canh_V7_5_2_29.js";
+
+          const raw = fs.readFileSync(old);
+          let code = raw.toString("utf8");
+
+          const manifest = JSON.parse(
+            fs.readFileSync("version.json", "utf8")
+          );
+
+          assert.equal(manifest.version, "7.5.2.28");
+          assert.equal(
+            crypto.createHash("sha256").update(raw).digest("hex"),
+            manifest.sha256
+          );
+
+          let acorn;
+
+          try {
+            acorn = require("acorn");
+          } catch {
+            const m = { exports: {} };
+            const native = process.binding("natives")[
+              "internal/deps/acorn/acorn/dist/acorn"
+            ];
+
+            assert(native, "Acorn unavailable");
+
+            new Function(
+              "exports",
+              "module",
+              native
+            )(m.exports, m);
+
+            acorn = m.exports;
+          }
+
+          const ast = acorn.parse(code, {
+            ecmaVersion: "latest"
+          });
+
+          const root = ast.body[0]
+            .expression.callee.body.body;
+
+          const funcs = root.filter(
+            n => n.type === "FunctionDeclaration"
+          );
+
+          const edits = [];
+
+          function walk(n, visit) {
+            if (!n || typeof n.type !== "string") return;
+            visit(n);
+
+            for (const v of Object.values(n)) {
+              if (Array.isArray(v)) {
+                for (const x of v) walk(x, visit);
+              } else {
+                walk(v, visit);
+              }
+            }
+          }
+
+          function one(items, label) {
+            assert.equal(items.length, 1, label);
+            return items[0];
+          }
+
+          function change(start, end, value) {
+            edits.push({ start, end, value });
+          }
+
+          const refreshIds = new Set();
+
+          walk(ast, n => {
+            if (
+              n.type === "Property" &&
+              (n.key.name ?? n.key.value) === "catalogRefresh" &&
+              n.value.type === "Identifier"
+            ) {
+              refreshIds.add(n.value.name);
+            }
+          });
+
+          const refresh = one(
+            [...refreshIds],
+            "Khong tim thay catalogRefresh"
+          );
+
+          const attemptPattern = new RegExp(
+            "\\b" + refresh +
+            "\\s*=\\s*true\\s*;\\s*([\\w$]+)\\s*=\\s*false",
+            "g"
+          );
+
+          const attempted = one(
+            [...new Set(
+              [...code.matchAll(attemptPattern)]
+                .map(m => m[1])
+            )],
+            "Khong tim thay catalogAttempted"
+          );
+
+          // Tim ham lap ke hoach nhiem vu.
+          const plan = one(
+            funcs.filter(f =>
+              f.params.length === 6 &&
+              f.params[3]?.right?.value === "both" &&
+              f.params[4]?.right?.type === "NewExpression" &&
+              f.params[4]?.right?.callee?.name === "Map" &&
+              f.params[5]?.right?.value === null
+            ),
+            "Khong tim thay ham plan"
+          );
+
+          const planName = plan.id.name;
+          const original = "__nhlc29OriginalPlan";
+
+          change(plan.id.start, plan.id.end, original);
+
+          change(plan.start, plan.start, `
+          const __nhlc29Scans = new Map();
+
+          function __nhlc29Refresh(key) {
+            const now = Date.now();
+            const previous = __nhlc29Scans.get(key);
+
+            if (
+              previous !== undefined &&
+              now - previous < 60000
+            ) return;
+
+            __nhlc29Scans.set(key, now);
+
+            if (__nhlc29Scans.size > 32) {
+              __nhlc29Scans.delete(
+                __nhlc29Scans.keys().next().value
+              );
+            }
+
+            ${refresh} = true;
+            ${attempted} = false;
+          }
+
+          function ${planName}(...args) {
+            const result = ${original}(...args);
+
+            if (
+              result?.unknown &&
+              Array.isArray(args[0]) &&
+              args[0].length &&
+              args[1] > 0
+            ) {
+              const names = args[0].flatMap(o =>
+                Array.isArray(o?.items)
+                  ? o.items.map(i => String(i?.name || ""))
+                  : []
+              );
+
+              const key = [...new Set(names)]
+                .sort().join("|");
+
+              __nhlc29Refresh("quest:" + key);
+            }
+
+            return result;
+          }
+          `);
+
+          // Quet lai khi cay dang lon chua co du lieu.
+          const growthPattern =
+            /if\s*\(\s*!([\w$]+)\s*\|\|\s*!Number\.isFinite\s*\(\s*([\w$]+)\s*\)\s*\|\|\s*\2\s*<=\s*0\s*\)\s*return\s+null\s*;/g;
+
+          const growth = one(
+            funcs.filter(f => {
+              const literals = [];
+
+              walk(f, n => {
+                if (n.type === "Literal")
+                  literals.push(n.value);
+              });
+
+              return literals.includes(".sg-plant-sway") &&
+                     literals.includes(".sg-plant-ready") &&
+                     [...code.slice(f.start, f.end)
+                       .matchAll(growthPattern)].length === 1;
+            }),
+            "Khong tim thay ham phiGrowth"
+          );
+
+          const gm = one(
+            [...code.slice(growth.start, growth.end)
+              .matchAll(growthPattern)],
+            "Khong tim thay kiem tra hat moi"
+          );
+
+          change(
+            growth.start + gm.index,
+            growth.start + gm.index + gm[0].length,
+            `if(!${gm[1]}||
+                !Number.isFinite(${gm[2]})||
+                ${gm[2]}<=0){
+              __nhlc29Refresh(
+                "crop:"+String(${gm[1]}||"unknown")
+              );
+              return null;
+            }`
+          );
+
+          // Linh Phi: chi tinh tong thu cua cay.
+          const phiYield = one(
+            funcs.filter(f => {
+              let found = false;
+
+              walk(f, n => {
+                if (n.regex?.pattern === "Khỏe Mạnh")
+                  found = true;
+              });
+
+              return found && f.params.length === 2;
+            }),
+            "Khong tim thay ham phiYield"
+          );
+
+          change(
+            phiYield.start,
+            phiYield.end,
+            `
+            function ${phiYield.id.name}(p,g) {
+              if (
+                !p || !g ||
+                p.id !== g.id ||
+                !Number.isFinite(g.base) ||
+                g.base <= 0
+              ) return null;
+
+              const matches = [
+                ...String(p.text||"").matchAll(
+                  ${String.raw`/×\s*(\d+(?:[.,]\d+)?)\s*✨/g`}
+                )
+              ];
+
+              if (matches.length === 1) {
+                const multiplier = Number(
+                  matches[0][1].replace(",",".")
+                );
+
+                if (
+                  Number.isFinite(multiplier) &&
+                  multiplier > 0 &&
+                  multiplier <= 100
+                ){
+                  return Math.floor(
+                    g.base * multiplier
+                  );
+                }
+              }
+
+              return Math.floor(g.base);
+            }
+            `
+          );
+
+          // Doi noi dung hien thi.
+          walk(ast, n => {
+            if (
+              n.type === "Literal" &&
+              typeof n.value === "string" &&
+              n.value.includes("lợi tức")
+            ) {
+              const value = n.value
+                .replace(
+                  "chỉ bón 1 ô đủ lợi tức",
+                  "Chỉ bón ô có thu > giá phì"
+                )
+                .replace(
+                  "không đạt điều kiện lợi tức",
+                  "không thấp hơn giá trị thu"
+                )
+                .replaceAll("lợi tức", "thu > giá phì");
+
+              change(
+                n.start,
+                n.end,
+                JSON.stringify(value)
+              );
+            }
+          });
+
+          edits.sort((a,b) => b.start-a.start);
+
+          for (const e of edits) {
+            code = code.slice(0,e.start) +
+                   e.value +
+                   code.slice(e.end);
+          }
+
+          // Tang version, ho tro chuoi da ma hoa.
+          function bump(oldVersion) {
+            const escape = c => c.replace(
+              /[.*+?^${}()|[\]\\]/g,
+              "\\$&"
+            );
+
+            const pattern = new RegExp(
+              [...oldVersion].map(c => {
+                const h = c.charCodeAt(0).toString(16);
+
+                return "(?:" + escape(c) +
+                  "|\\\\x" + h.padStart(2,"0") +
+                  "|\\\\u" + h.padStart(4,"0") + ")";
+              }).join(""),
+              "gi"
+            );
+
+            let count = 0;
+
+            code = code.replace(pattern, m => {
+              count++;
+
+              return /(?:\\x38|\\u0038)$/i.test(m)
+                ? m.slice(0,-2)+"39"
+                : m.slice(0,-1)+"9";
+            });
+
+            return count;
+          }
+
+          assert(bump("7.5.2.28") > 0);
+          bump("7_5_2_28");
+
+          fs.writeFileSync(next, code);
+
+          cp.execFileSync(
+            process.execPath,
+            ["--check",next]
+          );
+
+          manifest.version = "7.5.2.29";
+
+          manifest.downloadUrl =
+            "https://raw.githubusercontent.com/" +
+            "HducMedia/nguhanhlinhcanh-update/main/" +
+            next;
+
+          manifest.sha256 = crypto
+            .createHash("sha256")
+            .update(fs.readFileSync(next))
+            .digest("hex");
+
+          fs.writeFileSync(
+            "version.json",
+            JSON.stringify(manifest,null,2)+"\n"
+          );
+
+          console.log("Build V7.5.2.29 OK");
+          JS
+
+      - name: Publish update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Ngu_Hanh_Linh_Canh_V7_5_2_29.js version.json
+          git commit -m "V7.5.2.29 - Hat moi va Linh Phi"
+          git push
