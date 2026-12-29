@@ -1,0 +1,161 @@
+name: Update V7.5.2.31
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Update settings
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const crypto = require("crypto");
+          const cp = require("child_process");
+
+          const old = "7.5.2.30";
+          const next = "7.5.2.31";
+
+          const oldFile =
+            "Ngu_Hanh_Linh_Canh_V7_5_2_30.js";
+
+          const newFile =
+            "Ngu_Hanh_Linh_Canh_V7_5_2_31.js";
+
+          const manifest = JSON.parse(
+            fs.readFileSync("version.json","utf8")
+          );
+
+          if (manifest.version !== old)
+            throw Error("Expected version " + old);
+
+          const hash = data => crypto
+            .createHash("sha256")
+            .update(data)
+            .digest("hex");
+
+          const bytes = fs.readFileSync(oldFile);
+
+          if (hash(bytes) !== manifest.sha256)
+            throw Error("Source checksum mismatch");
+
+          let source = bytes.toString("utf8");
+
+          function replaceOnce(a,b) {
+            if (source.split(a).length !== 2)
+              throw Error("Patch mismatch: " + a.slice(0,80));
+
+            source = source.replace(a,b);
+          }
+
+          const hex = s => '"' + [...s].map(c =>
+            "\\x" + c.charCodeAt(0)
+              .toString(16).padStart(2,"0")
+          ).join("") + '"';
+
+          const uni = s => '"' + [...s].map(c =>
+            "\\u" + c.charCodeAt(0)
+              .toString(16).padStart(4,"0")
+          ).join("") + '"';
+
+          const checks = [
+            "care",
+            "butterfly",
+            "phiUse",
+            "phiBuy",
+            "condExp",
+            "condStone",
+            "condHerb"
+          ];
+
+          replaceOnce(
+            `const _0x456ed5a=[${checks.map(hex).join(",")}];`,
+            `const _0x456ed5a=[${checks.slice(0,2).map(hex).join(",")}];`
+          );
+
+          const types = [
+            "speed","yield","mutate","pest"
+          ];
+
+          replaceOnce(
+            `,phiType:[${types.map(hex).join(",")}]`,
+            ""
+          );
+
+          replaceOnce(
+            "condOrder:_0x8c02925.slice(),",
+            ""
+          );
+
+          const order = [
+            "condExp","condStone"
+          ].map(hex).join(",");
+
+          replaceOnce(
+            `_0x8c02925=Array.isArray(p.condOrder)?[...new Set(p.condOrder.filter(id=>[${order}].includes(id)))]:[];`,
+            ""
+          );
+
+          replaceOnce(
+            "function _0x28243ae(){_0x88c6bb9=true;",
+            "function _0x28243ae(){_0x88c6bb9=true;_0x8c02925=[];"
+          );
+
+          replaceOnce(
+            "<summary>Auto Ngưng Tụ</summary>",
+            "<summary>💸 Auto Ngưng Tụ</summary>"
+          );
+
+          replaceOnce(uni(old),uni(next));
+
+          if (!source.startsWith("(()"))
+            throw Error("Invalid tool format");
+
+          if (Buffer.byteLength(source)>2097152)
+            throw Error("File too large");
+
+          fs.writeFileSync(newFile,source);
+
+          cp.execFileSync(
+            process.execPath,
+            ["--check",newFile],
+            {stdio:"inherit"}
+          );
+
+          if (!manifest.downloadUrl.endsWith(oldFile))
+            throw Error("Invalid download URL");
+
+          manifest.version = next;
+
+          manifest.downloadUrl =
+            manifest.downloadUrl.replace(oldFile,newFile);
+
+          manifest.sha256 =
+            hash(fs.readFileSync(newFile));
+
+          fs.writeFileSync(
+            "version.json",
+            JSON.stringify(manifest,null,2)+"\n"
+          );
+
+          console.log("Build successful:",next);
+          NODE
+
+      - name: Publish update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Ngu_Hanh_Linh_Canh_V7_5_2_31.js version.json
+          git commit -m "Release V7.5.2.31"
+          git push origin main
