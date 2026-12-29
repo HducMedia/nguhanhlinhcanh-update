@@ -1,7 +1,12 @@
 # nguhanhlinhcanh-update
 
+🆕 Ngũ Hành Linh Cảnh V7.5.2.32
+- Update Auto mua Linh phì và bón phì.
+- Thêm chức năng gửi thống kê chi tiết qua bot Telegram.
+- Lưu cài đặt, không lưu ô tích ✅ của mục Auto linh phì và Auto ngưng tụ.
+
 🆕 Ngũ Hành Linh Cảnh V7.5.2.22
-- Thay đổi cơ chế Auto Farm mặc định 1 loại -> Auto Tứ Tượng & Ngũ Hành
+- Thay đổi cơ chế Auto Farm mặc định 1 loại -> Auto Tứ Tượng & Ngũ Hành.
 - Tận dụng ô dư để trồng cho đủ số lượng, Ưu tiên hạt đắt nhất để Farm ✨.
 
 🆕 Ngũ Hành Linh Cảnh V7.5.2.20
