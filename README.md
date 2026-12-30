@@ -2,6 +2,9 @@
 📌 Lệnh chạy Tool: fetch('https://raw.githubusercontent.com/HducMedia/nguhanhlinhcanh-update/main/version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>fetch(v.downloadUrl)).then(r=>r.text()).then(code=>(0,eval)(code))
 Chỉ chạy được trên Console. 
 
+🆕 Ngũ Hành Linh Cảnh V7.5.2.57
+- Update tự chuyển sang Auto Farm tứ tượng & ngũ hành, có đơn tiếp tục trồng theo Thiên Cơ Lệnh
+- Update Key, liên hệ Zalo Admin để cấp Key test 🔑
 🆕 Ngũ Hành Linh Cảnh V7.5.2.32
 - Update Auto mua Linh phì và bón phì.
 - Thêm chức năng gửi thống kê chi tiết qua bot Telegram.
