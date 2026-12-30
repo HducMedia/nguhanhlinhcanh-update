@@ -5,6 +5,7 @@ Chỉ chạy được trên Console.
 🆕 Ngũ Hành Linh Cảnh V7.5.2.57
 - Update tự chuyển sang Auto Farm tứ tượng & ngũ hành, có đơn tiếp tục trồng theo Thiên Cơ Lệnh
 - Update Key, liên hệ Zalo Admin để cấp Key test 🔑
+  
 🆕 Ngũ Hành Linh Cảnh V7.5.2.32
 - Update Auto mua Linh phì và bón phì.
 - Thêm chức năng gửi thống kê chi tiết qua bot Telegram.
