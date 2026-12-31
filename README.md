@@ -1,13 +1,14 @@
 # nguhanhlinhcanh-update
 📌 Lệnh chạy Tool:
 <details>
-<summary>📋 Nhấn vào đây để lấy lệnh</summary>
+<summary>Nhấn vào đây để lấy lệnh 📋</summary>
 
 ```javascript
 fetch('https://raw.githubusercontent.com/HducMedia/nguhanhlinhcanh-update/main/version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>fetch(v.downloadUrl)).then(r=>r.text()).then(code=>(0,eval)(code))
 ```
 
 </details>
+
 Chỉ chạy được trên Console. (F12 Pc - Eruda Chrome ios & Android)
 
 🆕 Ngũ Hành Linh Cảnh V7.5.2.57
