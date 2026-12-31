@@ -8,7 +8,6 @@ fetch('https://raw.githubusercontent.com/HducMedia/nguhanhlinhcanh-update/main/v
 ```
 
 </details>
-
 Chỉ chạy được trên Console. (F12 Pc - Eruda Chrome ios & Android)
 
 🆕 Ngũ Hành Linh Cảnh V7.5.2.57
