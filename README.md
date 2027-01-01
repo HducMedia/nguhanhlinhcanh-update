@@ -1,5 +1,5 @@
 # nguhanhlinhcanh-update
-Lệnh chạy Tool:
+📍Lệnh chạy Tool:
 <details>
 <summary>Nhấn vào đây để lấy lệnh 📋:</summary>
 
