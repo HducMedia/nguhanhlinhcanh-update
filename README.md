@@ -15,4 +15,4 @@ fetch('https://raw.githubusercontent.com/HducMedia/nguhanhlinhcanh-update/main/v
 - Update tự chuyển sang Auto Farm tứ tượng & ngũ hành, có đơn tiếp tục trồng theo Thiên Cơ Lệnh
 - Update Key, liên hệ Zalo Admin để cấp Key test 🔑
 - Fix lỗi Auto Linh Phì báo thiếu ✨ thực tế đủ mua.
-- 🆘 Lỗi hiển thị tính toán Thu/Chi ở tổng quang, lỗi sẽ được Fix ở Update sau.
+- 🆘 Lỗi hiển thị tính toán Thu/Chi ở tổng quan, lỗi sẽ được Fix ở Update sau.
